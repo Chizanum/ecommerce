@@ -3,24 +3,28 @@ import path from 'path';
 import { ENV } from './config/env.js';
 const app = express();
 
-
+// Parse JSON request bodies
++app.use(express.json());
 const __dirname = path.resolve();
 
 app.get("/api/health", (req, res) => {
   res.status(200).json({message: "API is healthy" });
 });
 
+const adminDistPath = path.join(__dirname, 'admin', 'dist');
+
 //make our app ready for deployment
 if (ENV.NODE_ENV === 'production') {
-  app.use(express.static(path.join(__dirname, '../admin/dist')));
+  app.use(express.static(adminDistPath));
 
   app.get('/{*any}', (req, res) => {
-    res.sendFile(path.resolve(__dirname, '../admin', 'dist', 'index.html'));
+    res.sendFile(path.join(adminDistPath, 'index.html'));
   });
 }
 
-
-
 app.listen(ENV.PORT, () => {
   console.log(`Server is running on port ${ENV.PORT} ..`);
+}).on('error', (err) => {
+  console.error('Failed to start server:', err);
+  process.exit(1);
 });
