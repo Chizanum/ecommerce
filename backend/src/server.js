@@ -11,8 +11,8 @@ app.get("/api/health", (req, res) => {
   res.status(200).json({message: "API is healthy" });
 });
 
-const adminDistPath = path.join(__dirname, 'admin', 'dist');
-
+const adminDistPath = path.join(__dirname, '../admin', 'dist');
+console.log('Admin Dist Path:', adminDistPath);
 //make our app ready for deployment
 if (ENV.NODE_ENV === 'production') {
   app.use(express.static(adminDistPath));
