@@ -4,7 +4,7 @@ import { ENV } from './config/env.js';
 const app = express();
 
 // Parse JSON request bodies
-+app.use(express.json());
+app.use(express.json());
 const __dirname = path.resolve();
 
 app.get("/api/health", (req, res) => {
