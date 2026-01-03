@@ -1,6 +1,8 @@
 import express from 'express';
 import path from 'path';
 import { clerkMiddleware } from '@clerk/express'
+import {serve} from 'inngest/express'
+import { functions, inngest } from './config/inngest.js';
 import { ENV } from './config/env.js';
 import { connectDB } from './config/db.js';
 const app = express();
@@ -12,6 +14,8 @@ if (!ENV.CLERK_SECRET_KEY) {
   throw new Error('CLERK_SECRET_KEY environment variable is required');// eslint-disable-line
 }
 app.use(clerkMiddleware());
+
+app.use ('/api/inngest',serve(inngest, functions));
 // Get __dirname in ES module
 const __dirname = path.resolve();
 
