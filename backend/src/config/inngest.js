@@ -14,7 +14,7 @@ async ({ event }) => {
     const newUser = {
         clerkId: id,
         email: email_addresses[0]?.email_address,
-        name: `${first_name || ""} ${last_name || ""}` || "User",
+        nname: `${first_name || ""} ${last_name || ""}`.trim() || "User",
         imageUrl: profile_image_url,
         addresses: [],
         wishlist: [], 
