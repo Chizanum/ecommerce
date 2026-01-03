@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 
-const addressShema = new mongoose.Schema({
+const addressSchema = new mongoose.Schema({
     label: {
         type: String,
         required: true,
@@ -50,7 +50,7 @@ const userSchema = new mongoose.Schema({
         required: true,
         unique: true,
     },
-    addresses: [addressShema],
+    addresses: [addressSchema],
     wishlist: [{
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Product',
