@@ -15,7 +15,15 @@ if (!ENV.CLERK_SECRET_KEY) {
 }
 app.use(clerkMiddleware());
 
-app.use('/api/inngest',serve(inngest, functions));
+
+app.use(
+  "/api/inngest",
+  serve({
+    client: inngest,
+    functions,
+  })
+);
+
 // Get __dirname in ES module
 const __dirname = path.resolve();
 
