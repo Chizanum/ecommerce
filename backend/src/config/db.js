@@ -6,6 +6,10 @@ export const connectDB = async () => {
     if (!ENV.DB_URL) {
         throw new Error('DB_URL environment variable is required');
     }
+   
+    if (mongoose.connection.readyState === 1) {
+        return; // Already connected
+    }
     try {
         const conn = await mongoose.connect(ENV.DB_URL);
         console.log(`Connected to MongoDB: ${conn.connection.host}`);
