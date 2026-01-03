@@ -8,12 +8,15 @@ const app = express();
 // Parse JSON request bodies
 app.use(express.json());
 // Initialize Clerk middleware
+if (!ENV.CLERK_SECRET_KEY) {
+  throw new Error('CLERK_SECRET_KEY environment variable is required');// eslint-disable-line
+}
 app.use(clerkMiddleware());
 // Get __dirname in ES module
 const __dirname = path.resolve();
 
 app.get("/api/health", (req, res) => {
-  res.status(200).json({message: "API is healthy" });
+  res.status(200).json({ message: "API is healthy" });
 });
 
 const adminDistPath = path.join(__dirname, '../admin', 'dist');
@@ -26,10 +29,16 @@ if (ENV.NODE_ENV === 'production') {
   });
 }
 
-app.listen(ENV.PORT, () => {
-  console.log(`Server is running on port ${ENV.PORT} ..`);
-  connectDB();
-}).on('error', (err) => {
-  console.error('Failed to start server:', err);
-  process.exit(1);
-});
+connectDB()
+  .then(() => {
+    app.listen(ENV.PORT, () => {
+      console.log(`Server is running on port ${ENV.PORT} ..`);
+    }).on('error', (err) => {
+      console.error('Failed to start server:', err);
+      process.exit(1);
+    });
+  })
+  .catch((err) => {
+    console.error('Failed to connect to database:', err);
+    process.exit(1);
+  });

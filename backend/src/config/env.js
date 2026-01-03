@@ -15,6 +15,21 @@ export const ENV = {
 }
 
 // Validate required variables
-if (!ENV.DB_URL && ENV.NODE_ENV === 'production') {
-  throw new Error('DB_URL environment variable is required in production');
+
+if (ENV.NODE_ENV === 'production') {
+  const requiredVars = {
+    DB_URL: ENV.DB_URL,
+    CLERK_SECRET_KEY: ENV.CLERK_SECRET_KEY,
+    CLOUDINARY_CLOUD_NAME: ENV.CLOUDINARY_CLOUD_NAME,
+    CLOUDINARY_API_KEY: ENV.CLOUDINARY_API_KEY,
+    CLOUDINARY_API_SECRET: ENV.CLOUDINARY_API_SECRET
+  };
+
+  const missing = Object.entries(requiredVars)
+    .filter(([, value]) => !value)
+    .map(([key]) => key);
+
+  if (missing.length > 0) {
+    throw new Error(`Missing required environment variables in production: ${missing.join(', ')}`);
+  }
 }
