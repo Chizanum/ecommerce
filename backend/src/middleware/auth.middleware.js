@@ -32,7 +32,7 @@ export const adminOnly = (req, res, next) => {
     return res.status(401).json({ message: "Unauthorized: No user information." });
   }
 
-  if (req.user.email === ENV.ADMIN_EMAIL) {
+  if (req.user.email?.toLowerCase() === ENV.ADMIN_EMAIL?.toLowerCase()) {
     next();
   } else {
     return res.status(403).json({ message: "Forbidden: Admins only." });
