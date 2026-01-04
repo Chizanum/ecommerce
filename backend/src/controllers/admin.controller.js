@@ -128,7 +128,7 @@ export async function getAllOrders(req, res) {
     }
 }
 
-export async function updateOderStatus(req, res) {
+export async function updateOrderStatus(req, res) {
     try {
         const { id } = req.params;
         const { status } = req.body;
