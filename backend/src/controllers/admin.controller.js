@@ -2,6 +2,7 @@ import cloudinary  from '../config/cloudinary.js';
 import { Product } from '../models/product.model.js';
 import { Order } from '../models/order.model.js';
 import { User } from '../models/user.model.js';
+import fs from 'fs/promises';
 
 
 
@@ -30,6 +31,9 @@ export async function createProduct(req, res) {
 
     const uploadResults = await Promise.all(uploadPromises);
     const imageUrls = uploadResults.map(result => result.secure_url);
+
+    // Clean up temp files
+    await Promise.all(imageFiles.map(file => fs.unlink(file.path).catch(() => {})));
 
     // You can now save the product details along with imageUrls to your database 
 
