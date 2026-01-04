@@ -5,6 +5,7 @@ import {serve} from 'inngest/express'
 import { functions, inngest } from './config/inngest.js';
 import { ENV } from './config/env.js';
 import { connectDB } from './config/db.js';
+import adminRoutes from './routes/admin.route.js';
 const app = express();
 
 // Parse JSON request bodies
@@ -24,6 +25,7 @@ app.use(
   })
 );
 
+app.use('/api/admin',adminRoutes);
 // Get __dirname in ES module
 const __dirname = path.resolve();
 
