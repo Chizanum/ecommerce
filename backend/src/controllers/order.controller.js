@@ -33,14 +33,11 @@ export const createOrder = async (req, res) => {
             return res.status(400).json({ message: "Shipping address is required" });
         }
 
-        if (typeof totalPrice !== 'number' || totalPrice <= 0) {
-            await session.abortTransaction();
-            session.endSession();
-            return res.status(400).json({ message: "Valid total price is required" });
-        }
-
         // Validate products and reduce stock atomically
-        const productUpdates = [];
+        const productMap = new Map();
+        let calculatedTotal = 0;
+        // First pass: aggregate quantities by productId
+        
         for (const item of items) {
             if (!item.productId) {
                 await session.abortTransaction();
@@ -52,26 +49,44 @@ export const createOrder = async (req, res) => {
                 session.endSession();
                 return res.status(400).json({ message: "Item quantity must be a positive integer" });
             }
-            const product = await Product.findById(item.productId).session(session);
+
+            const productIdStr = item.productId.toString();
+            const existingQty = productMap.get(productIdStr) || 0;
+            productMap.set(productIdStr, existingQty + item.quantity);
+        }
+
+             // Second pass: validate products and check stock for aggregated quantities
+        const productUpdates = [];
+        for (const [productId, totalQuantity] of productMap.entries()) {
+            const product = await Product.findById(productId).session(session);
             if (!product) {
                 await session.abortTransaction();
                 session.endSession();
-                return res.status(404).json({ message: `Product with ID ${item.productId} not found` });
+                return res.status(404).json({ message: `Product with ID ${productId} not found` });
             }
-            if (product.stock < item.quantity) {
+            if (product.stock < totalQuantity) {
                 await session.abortTransaction();
                 session.endSession();
-                return res.status(400).json({ message: `Insufficient stock for product ${product.name}` });
+                return res.status(400).json({ message: `Insufficient stock for product ${product.name}. Requested: ${totalQuantity}, Available: ${product.stock}` });
             }
-            productUpdates.push({ product, quantity: item.quantity });
+            calculatedTotal += product.price * totalQuantity;
+            productUpdates.push({ product, quantity: totalQuantity });
         }
+
+        // Optional: validate client's totalPrice matches calculated (if you want to keep it for verification)
+        if (totalPrice && Math.abs(totalPrice - calculatedTotal) > 0.01) {
+            await session.abortTransaction();
+            session.endSession();
+            return res.status(400).json({ message: "Price mismatch detected" });
+        }
+
         const order = await Order.create([{
             user: userID,
             clerkId: req.user.clerkId,
             items,
             shippingAddress,
             paymentResult,
-            totalPrice,
+            totalPrice: calculatedTotal,
         }], { session });
 
 
