@@ -1,4 +1,4 @@
-import { User } from "../models/user.model.js";
+import mongoose from 'mongoose';
 import { Product } from "../models/product.model.js";
 import { Order } from "../models/order.model.js";
 import { Review } from "../models/review.model.js";
@@ -17,7 +17,7 @@ export const createOrder = async (req, res) => {
         for (const item of items) {
             const product = await Product.findById(item.productId);
             if (!product) {
-                return res.status(404).json({ message: `Product with ID ${item.name} not found` });
+                return res.status(404).json({ message: `Product with ID ${item.productId} not found` });
             }
             if (product.stock < item.quantity) {
                 return res.status(400).json({ message: `Insufficient stock for product ${product.name}` });
