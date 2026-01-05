@@ -10,6 +10,9 @@ export const createOrder = async (req, res) => {
         session = await mongoose.startSession();
         session.startTransaction();
     } catch (err) {
+        if (session) {
+            session.endSession();
+        }
         console.error("Error starting transaction:", err);
         return res.status(500).json({ message: "Internal server error" });
     }
@@ -18,7 +21,7 @@ export const createOrder = async (req, res) => {
         const userID = req.user.id;
         const { items, shippingAddress, paymentResult, totalPrice } = req.body;
 
-        if (!items || items.length === 0) {
+        if (!Array.isArray(items) || items.length === 0) {
             await session.abortTransaction();
             session.endSession();
             return res.status(400).json({ message: "Order must contain at least one item" });
@@ -39,6 +42,11 @@ export const createOrder = async (req, res) => {
         // Validate products and reduce stock atomically
         const productUpdates = [];
         for (const item of items) {
+            if (!item.productId) {
+                await session.abortTransaction();
+                session.endSession();
+                return res.status(400).json({ message: "Product ID is required for each item" });
+            }
             if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
                 await session.abortTransaction();
                 session.endSession();
