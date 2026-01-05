@@ -5,8 +5,14 @@ import { Review } from "../models/review.model.js";
 
 
 export const createOrder = async (req, res) => {
-    const session = await mongoose.startSession();
-    session.startTransaction();
+    let session;
+    try {
+        session = await mongoose.startSession();
+        session.startTransaction();
+    } catch (err) {
+        console.error("Error starting transaction:", err);
+        return res.status(500).json({ message: "Internal server error" });
+    }
 
     try {
         const userID = req.user.id;
@@ -18,9 +24,26 @@ export const createOrder = async (req, res) => {
             return res.status(400).json({ message: "Order must contain at least one item" });
         }
 
+        if (!shippingAddress) {
+            await session.abortTransaction();
+            session.endSession();
+            return res.status(400).json({ message: "Shipping address is required" });
+        }
+
+        if (typeof totalPrice !== 'number' || totalPrice <= 0) {
+            await session.abortTransaction();
+            session.endSession();
+            return res.status(400).json({ message: "Valid total price is required" });
+        }
+
         // Validate products and reduce stock atomically
         const productUpdates = [];
         for (const item of items) {
+            if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
+                await session.abortTransaction();
+                session.endSession();
+                return res.status(400).json({ message: "Item quantity must be a positive integer" });
+            }
             const product = await Product.findById(item.productId).session(session);
             if (!product) {
                 await session.abortTransaction();
@@ -55,7 +78,11 @@ export const createOrder = async (req, res) => {
 
         res.status(201).json(order[0]);
     } catch (error) {
-        await session.abortTransaction();
+        try {
+            await session.abortTransaction();
+        } catch (abortErr) {
+            console.error("Error aborting transaction:", abortErr);
+        }
         session.endSession();
         console.error("Error creating order:", error);
         res.status(500).json({ message: "Internal server error" });
@@ -68,10 +95,10 @@ export const getUserOrders = async (req, res) => {
         const orders = await Order.find({ clerkId: req.user.clerkId }).populate("items.product").sort({ createdAt: -1 });
 
         // Fetch all reviews for this user's orders in a single query
-       const orderIds = orders.map(order => order._id);
-        const reviews = await Review.find({ 
-            userId: userID, 
-            orderId: { $in: orderIds } 
+        const orderIds = orders.map(order => order._id);
+        const reviews = await Review.find({
+            userId: userID,
+            orderId: { $in: orderIds }
         }).select('orderId');
 
         // Create a Set of reviewed order IDs for O(1) lookup
@@ -79,7 +106,7 @@ export const getUserOrders = async (req, res) => {
 
         // Map orders with review status
         const ordersWithReviewStatus = orders.map(order => ({
-            ...order.toObject(), 
+            ...order.toObject(),
             isReviewed: reviewedOrderIds.has(order._id.toString())
         }));
 
