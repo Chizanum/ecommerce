@@ -5,43 +5,58 @@ import { Review } from "../models/review.model.js";
 
 
 export const createOrder = async (req, res) => {
+    const session = await mongoose.startSession();
+    session.startTransaction();
+
     try {
         const userID = req.user.id;
         const { items, shippingAddress, paymentResult, totalPrice } = req.body;
 
-        if(!items || items.length === 0) {
-            return  res.status(400).json({ message: "Order must contain at least one item" });
+        if (!items || items.length === 0) {
+            await session.abortTransaction();
+            session.endSession();
+            return res.status(400).json({ message: "Order must contain at least one item" });
         }
 
-        // Validate that all products exist and have sufficient stock 
+        // Validate products and reduce stock atomically
+        const productUpdates = [];
         for (const item of items) {
-            const product = await Product.findById(item.productId);
+            const product = await Product.findById(item.productId).session(session);
             if (!product) {
+                await session.abortTransaction();
+                session.endSession();
                 return res.status(404).json({ message: `Product with ID ${item.productId} not found` });
             }
             if (product.stock < item.quantity) {
+                await session.abortTransaction();
+                session.endSession();
                 return res.status(400).json({ message: `Insufficient stock for product ${product.name}` });
             }
+            productUpdates.push({ product, quantity: item.quantity });
         }
-        const order = await Order.create({
+        const order = await Order.create([{
             user: userID,
-            clerkId: req.user.clerkId, 
+            clerkId: req.user.clerkId,
             items,
             shippingAddress,
             paymentResult,
             totalPrice,
-         });
+        }], { session });
 
 
-        // Reduce stock for each product
-        for (const item of items) {
-            const product = await Product.findById(item.productId);
-            product.stock -= item.quantity;
-            await product.save();
+        // Reduce stock for validated products
+        for (const { product, quantity } of productUpdates) {
+            product.stock -= quantity;
+            await product.save({ session });
         }
 
-        res.status(201).json(order); 
+        await session.commitTransaction();
+        session.endSession();
+
+        res.status(201).json(order[0]);
     } catch (error) {
+        await session.abortTransaction();
+        session.endSession();
         console.error("Error creating order:", error);
         res.status(500).json({ message: "Internal server error" });
     }
@@ -50,14 +65,24 @@ export const createOrder = async (req, res) => {
 export const getUserOrders = async (req, res) => {
     try {
         const userID = req.user.id;
-        const orders =  await Order.find({ clerkId: req.user.clerkId }).populate("items.product").sort({ createdAt: -1 });
+        const orders = await Order.find({ clerkId: req.user.clerkId }).populate("items.product").sort({ createdAt: -1 });
 
-        //check if orders have been reviewed by the user
-        const ordersWithReviewStatus = await Promise.all(orders.map(async (order) => {
-            const review = await Review.findOne({ userId: userID, orderId: order._id });
-            return {...order.toObject(), isReviewed: !!review };
+        // Fetch all reviews for this user's orders in a single query
+       const orderIds = orders.map(order => order._id);
+        const reviews = await Review.find({ 
+            userId: userID, 
+            orderId: { $in: orderIds } 
+        }).select('orderId');
+
+        // Create a Set of reviewed order IDs for O(1) lookup
+        const reviewedOrderIds = new Set(reviews.map(r => r.orderId.toString()));
+
+        // Map orders with review status
+        const ordersWithReviewStatus = orders.map(order => ({
+            ...order.toObject(), 
+            isReviewed: reviewedOrderIds.has(order._id.toString())
         }));
- 
+
 
         res.status(200).json({ orders: ordersWithReviewStatus });
     } catch (error) {
