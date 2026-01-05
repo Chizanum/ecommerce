@@ -1,7 +1,6 @@
 import { Router } from "express";
 import { addAddress, deleteAddress, getAllAddresses,updateAddress, addToWishlist, deleteFromWishlist, getWishlist } from "../controllers/user.controllers.js";
 import { protectRoute } from "../middleware/auth.middleware.js";
-import { get } from "mongoose";
 
 
 const router = Router();

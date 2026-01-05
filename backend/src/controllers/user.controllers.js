@@ -1,4 +1,5 @@
 import { User } from "../models/user.model.js";
+import { Product } from "../models/product.model.js";
 
 export async function addAddress(req, res) {
     try {
@@ -20,7 +21,7 @@ export async function addAddress(req, res) {
             isDefault: isDefault || false,
         };
 
-        // If the new address is set as defau lt, unset previous default addresses
+        // If the new address is set as default, unset previous default addresses
         if (isDefault) {
             user.addresses.forEach(address => {
                 address.isDefault = false;
@@ -79,7 +80,7 @@ export async function updateAddress(req, res) {
     try {
         const addressId = req.params.id;
         const { label, fullName, streetAddress, city, state, phoneNumber, isDefault } = req.body;
-        const userId = req.user;
+        const userId = req.user.id;
 
         const user = await User.findById(userId);
         if (!user) {
@@ -102,8 +103,10 @@ export async function updateAddress(req, res) {
 
         // If setting this address as default, unset previous default addresses
         if (isDefault) {
-            user.addresses.forEach(address => {
-                address.isDefault = false;
+           user.addresses.forEach(addr => {
+                if (addr._id.toString() !== addressId) {
+                    addr.isDefault = false;
+                }
             });
         }
 
@@ -118,13 +121,20 @@ export async function updateAddress(req, res) {
 
 export async function addToWishlist(req, res) {
     try {
-        const userId = req.user;
+        const userId = req.user.id;
         const { productId } = req.body;
 
         const user = await User.findById(userId);
         if (!user) {
             return res.status(404).json({ message: "User not found" });
         }
+
+         // Verify product exists
+        const product = await Product.findById(productId);
+        if (!product) {
+            return res.status(404).json({ message: "Product not found" });
+        }
+
 
         // Check if product is already in wishlist
         if (user.wishlist.includes(productId)) {
@@ -143,7 +153,7 @@ export async function addToWishlist(req, res) {
 
 export async function deleteFromWishlist(req, res) { 
     try {
-        const userId = req.user;
+        const userId = req.user.id;
         const productId = req.params.id;
 
         const user = await User.findById(userId);
@@ -169,7 +179,7 @@ export async function deleteFromWishlist(req, res) {
 export async function getWishlist(req, res) { 
 
     try {
-        const userId = req.user;
+        const userId = req.user.id;
 
         const user = await User.findById(userId).populate('wishlist');
         if (!user) {
