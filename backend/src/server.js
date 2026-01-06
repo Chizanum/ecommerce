@@ -8,11 +8,13 @@ import { connectDB } from './config/db.js';
 import adminRoutes from './routes/admin.route.js';
 import userRoutes from './routes/user.route.js';
 import orderRoutes from './routes/order.route.js';
+import reviewRoutes from './routes/review.route.js';
+import productRoutes from './routes/product.route.js';
 
 const app = express();
 
 // Parse JSON request bodies
-app.use(express.json());
+app.use(express.json()); 
 // Initialize Clerk middleware
 if (!ENV.CLERK_SECRET_KEY) {
   throw new Error('CLERK_SECRET_KEY environment variable is required');// eslint-disable-line
@@ -31,6 +33,9 @@ app.use(
 app.use('/api/admin',adminRoutes); 
 app.use('/api/users',userRoutes);
 app.use('/api/orders',orderRoutes);
+app.use('/api/reviews',reviewRoutes);
+app.use('/api/products',productRoutes);
+
 
 
 
