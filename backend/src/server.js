@@ -10,6 +10,8 @@ import userRoutes from './routes/user.route.js';
 import orderRoutes from './routes/order.route.js';
 import reviewRoutes from './routes/review.route.js';
 import productRoutes from './routes/product.route.js';
+import cartRoutes from './routes/cart.route.js';
+import cors from 'cors';
 
 const app = express();
 
@@ -20,7 +22,7 @@ if (!ENV.CLERK_SECRET_KEY) {
   throw new Error('CLERK_SECRET_KEY environment variable is required');// eslint-disable-line
 }
 app.use(clerkMiddleware());
-
+app.use(cors({ origin: ENV.CLIENT_URL, credentials: true }));
 
 app.use(
   "/api/inngest",
@@ -35,6 +37,8 @@ app.use('/api/users',userRoutes);
 app.use('/api/orders',orderRoutes);
 app.use('/api/reviews',reviewRoutes);
 app.use('/api/products',productRoutes);
+app.use('/api/cart',cartRoutes);
+
 
 
 
