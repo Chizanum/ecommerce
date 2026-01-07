@@ -28,7 +28,6 @@ export async function addToCart(req, res) {
                 clerkId,
                 items: [{ productId, quantity }]
             });
-            await cart.save();
             return res.status(200).json(cart);
         }
 
