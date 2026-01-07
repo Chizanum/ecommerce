@@ -1,4 +1,4 @@
-import { Cart } from "../models/cart.model";
+import { Cart } from "../models/cart.model.js";
 import { Product } from "../models/product.model.js";
 
 
@@ -12,6 +12,10 @@ export async function addToCart(req, res) {
             return res.status(404).json({ message: "Product not found" });
         }
 
+        if (!Number.isInteger(quantity) || quantity < 1) {
+            return res.status(400).json({ message: "Quantity must be a positive integer" });
+        }
+
         if (quantity > product.stock) {
             return res.status(400).json({ message: "Insufficient stock available" });
         }
@@ -22,9 +26,8 @@ export async function addToCart(req, res) {
             cart = await Cart.create({
                 user: req.user._id,
                 clerkId,
-                items: []
+                items: [{ productId, quantity }]
             });
-            return res.status(200).json({ cart });
         }
 
         const existingItemIndex = cart.items.findIndex(item => item.productId.toString() === productId);
