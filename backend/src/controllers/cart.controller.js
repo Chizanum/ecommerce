@@ -28,7 +28,7 @@ export async function addToCart(req, res) {
                 clerkId,
                 items: [{ productId, quantity }]
             });
-            return res.status(200).json(cart);
+            return res.status(200).json({cart});
         }
 
         const existingItemIndex = cart.items.findIndex(item => item.productId.toString() === productId);
@@ -65,7 +65,7 @@ export async function getCart(req, res) {
             });
             return res.status(200).json({ cart });
         }
-        res.status(200).json(cart);
+        res.status(200).json({cart});
     } catch (error) {
         res.status(500).json({ message: "Server error", error: error.message });
     }
@@ -110,7 +110,7 @@ export async function removeFromCart(req, res) {
 
 
         await cart.save();
-        res.status(200).json(cart);
+        res.status(200).json({cart});
     } catch (error) {
         res.status(500).json({ message: "Server error", error: error.message });
     }
@@ -166,7 +166,7 @@ export async function updateCartItem(req, res) {
         cart.items[itemIndex].quantity = quantity;
 
         await cart.save();
-        res.status(200).json(cart);
+        res.status(200).json({cart});
     } catch (error) {
         res.status(500).json({ message: "Server error", error: error.message });
     }
