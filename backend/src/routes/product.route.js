@@ -1,7 +1,6 @@
 import { Router } from "express";
-import { protectRoute } from "../middleware/auth.middleware";
-import { get } from "mongoose";
-import { getAllProducts } from "../controllers/admin.controller"; 
+import { protectRoute } from "../middleware/auth.middleware.js";
+import { getAllProducts } from "../controllers/admin.controller.js"; 
 import { getProductById } from "../controllers/product.controller.js";
 
 
