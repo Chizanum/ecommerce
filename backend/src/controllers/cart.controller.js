@@ -78,8 +78,8 @@ export async function removeFromCart(req, res) {
         const { Id } = req.params;
         const { quantity } = req.body;
 
-        if (quantity < 1) {
-            return res.status(400).json({ message: "Quantity must be at least 1" });
+        if (!Number.isInteger(quantity) || quantity < 1) {
+            return res.status(400).json({ message: "Quantity must be a positive integer" });
         }
 
         let cart = await Cart.findOne({ clerkId });
@@ -139,8 +139,8 @@ export async function updateCartItem(req, res) {
         const { Id } = req.params;
         const { quantity } = req.body;
 
-        if (quantity < 1) {
-            return res.status(400).json({ message: "Quantity must be at least 1" });
+        if (!Number.isInteger(quantity) || quantity < 1) {
+            return res.status(400).json({ message: "Quantity must be a positive integer" });
         }
 
         let cart = await Cart.findOne({ clerkId });
