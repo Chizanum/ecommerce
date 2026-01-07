@@ -13,6 +13,7 @@ export const ENV = {
     CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET,
     CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME,
     ADMIN_EMAIL: process.env.ADMIN_EMAIL,
+    CLIENT_URL: process.env.CLIENT_URL,
 }
 
 // Validate required variables
@@ -25,6 +26,7 @@ if (ENV.NODE_ENV === 'production') {
     CLOUDINARY_API_KEY: ENV.CLOUDINARY_API_KEY,
     CLOUDINARY_API_SECRET: ENV.CLOUDINARY_API_SECRET,
     ADMIN_EMAIL: ENV.ADMIN_EMAIL,
+    CLIENT_URL: ENV.CLIENT_URL,
   };
 
   const missing = Object.entries(requiredVars)

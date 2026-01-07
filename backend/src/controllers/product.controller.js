@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 import {Product} from "../models/product.model.js";  
+=======
+import Product from "../models/product.model.js";  
+>>>>>>> f2ee65d576db69c0c23e0d14760872b85ea16a62
 
 export async function getProductById(req, res) {
 
