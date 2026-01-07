@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { protectRoute } from "../middleware/auth.middleware.js ";
+import { protectRoute } from "../middleware/auth.middleware.js";
 import { addToCart, getCart, removeFromCart, clearCart, updateCartItem } from "../controllers/cart.controller.js"; 
 
 const router = Router();

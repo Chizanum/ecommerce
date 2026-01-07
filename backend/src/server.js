@@ -21,8 +21,8 @@ app.use(express.json());
 if (!ENV.CLERK_SECRET_KEY) {
   throw new Error('CLERK_SECRET_KEY environment variable is required');// eslint-disable-line
 }
-app.use(clerkMiddleware());
 app.use(cors({ origin: ENV.CLIENT_URL, credentials: true }));
+app.use(clerkMiddleware());
 
 app.use(
   "/api/inngest",

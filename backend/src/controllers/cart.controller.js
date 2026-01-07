@@ -1,4 +1,4 @@
-import { Cart } from "../models/cart.model";
+import { Cart } from "../models/cart.model.js";
 import { Product } from "../models/product.model.js";
 
 
@@ -12,6 +12,10 @@ export async function addToCart(req, res) {
             return res.status(404).json({ message: "Product not found" });
         }
 
+        if (!Number.isInteger(quantity) || quantity < 1) {
+            return res.status(400).json({ message: "Quantity must be a positive integer" });
+        }
+
         if (quantity > product.stock) {
             return res.status(400).json({ message: "Insufficient stock available" });
         }
@@ -22,9 +26,9 @@ export async function addToCart(req, res) {
             cart = await Cart.create({
                 user: req.user._id,
                 clerkId,
-                items: []
+                items: [{ productId, quantity }]
             });
-            return res.status(200).json({ cart });
+            return res.status(200).json(cart);
         }
 
         const existingItemIndex = cart.items.findIndex(item => item.productId.toString() === productId);
@@ -73,8 +77,8 @@ export async function removeFromCart(req, res) {
         const { Id } = req.params;
         const { quantity } = req.body;
 
-        if (quantity < 1) {
-            return res.status(400).json({ message: "Quantity must be at least 1" });
+        if (!Number.isInteger(quantity) || quantity < 1) {
+            return res.status(400).json({ message: "Quantity must be a positive integer" });
         }
 
         let cart = await Cart.findOne({ clerkId });
@@ -100,11 +104,11 @@ export async function removeFromCart(req, res) {
 
         if (quantity < cartItem.quantity) {
             cart.items[itemIndex].quantity -= quantity;
-        } else {    
+        } else {
             cart.items.splice(itemIndex, 1);
-        } 
+        }
 
-       
+
         await cart.save();
         res.status(200).json(cart);
     } catch (error) {
@@ -125,17 +129,17 @@ export async function clearCart(req, res) {
         res.status(200).json({ message: "Cart cleared successfully" });
     } catch (error) {
         res.status(500).json({ message: "Server error", error: error.message });
-    }   
- }
+    }
+}
 
-export async function updateCartItem(req, res) { 
+export async function updateCartItem(req, res) {
     try {
         const clerkId = req.user.clerkId;
         const { Id } = req.params;
         const { quantity } = req.body;
 
-        if (quantity < 1) {
-            return res.status(400).json({ message: "Quantity must be at least 1" });
+        if (!Number.isInteger(quantity) || quantity < 1) {
+            return res.status(400).json({ message: "Quantity must be a positive integer" });
         }
 
         let cart = await Cart.findOne({ clerkId });
