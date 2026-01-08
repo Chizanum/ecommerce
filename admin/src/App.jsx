@@ -1,18 +1,32 @@
 import React from 'react'
-import { SignedIn, SignedOut, SignInButton, UserButton } from '@clerk/clerk-react';
+import { useAuth } from '@clerk/clerk-react';
+import { Navigate, Route, Routes } from 'react-router';
+import LoginPage from './pages/LoginPage';
+import DashboardPage from './pages/DashboardPage';
+import ProductsPage from './pages/ProductsPage';
+import CustomersPage from './pages/CustomersPage';
+import OrdersPage from './pages/OrdersPage';
+import Dashboardlayout from './layouts/Dashboardlayout';
+import PageLoader from './components/PageLoader';
 
 function App() {
-  return (
-    <div>
 
-      <h1>Welcome to the Admin Panel</h1>
-     <SignedOut>
-        <SignInButton mode="modal"/>
-      </SignedOut>
-      <SignedIn>
-        <UserButton />
-      </SignedIn>
-    </div>
+  const { isSignedIn, isLoaded } = useAuth();
+
+  if (!isLoaded) return <PageLoader />; 
+    
+  return (
+    <Routes>
+      <Route path='/login' element={isSignedIn ? <Navigate to={"/dashboard"} /> : <LoginPage />} />
+
+      <Route path='/' element={isSignedIn ? <Dashboardlayout /> : <Navigate to={"/login"} />} >
+        <Route index element={<Navigate to={"dashboard"} />} />
+        <Route path='dashboard' element={<DashboardPage />} />
+        <Route path='products' element={<ProductsPage />} />
+        <Route path='customers' element={<CustomersPage />} />
+        <Route path='orders' element={<OrdersPage />} />
+      </Route>
+    </Routes>
   )
 }
 
