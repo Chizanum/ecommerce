@@ -102,7 +102,7 @@ function DashboardPage() {
                         <td>
                           <div className='text-sm'>
                             {order.orderItem?.[0]?.name}
-+                            {order.orderItem?.length > 1 && ` +${order.orderItem.length - 1} more`}
+                            {order.orderItem?.length > 1 && ` +${order.orderItem.length - 1} more`}
                           </div>
                         </td>
                         <td><span className='font-semibold'>₦{(order.totalPrice ?? 0).toFixed(2)}</span></td>
