@@ -26,7 +26,7 @@ export const orderApi = {
     },
 
     updateStatus: async ({ id, status }) => {
-        const { data } = await axiosInstance.put(`/admin/orders/${id}/status`, { status });
+        const { data } = await axiosInstance.patch(`/admin/orders/${id}/status`, { status });
         return data;
     }
 }   
