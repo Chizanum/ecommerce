@@ -5,12 +5,12 @@ import { LoaderIcon, PackageIcon, ShoppingBagIcon, UserIcon } from 'lucide-react
 import { FaNairaSign } from "react-icons/fa6";
 import { capitalizeText, formatDate, getOrderStatusBadge } from '../lib/utils';
 function DashboardPage() {
-  const { data: ordersData, isLoading: ordersLoading } = useQuery({
+  const { data: ordersData, isLoading: ordersLoading, isError: ordersError } = useQuery({
     queryKey: ['orders'],
     queryFn: orderApi.getAll
   });
 
-  const { data: statsData, isLoading: statsLoading } = useQuery({
+  const { data: statsData, isLoading: statsLoading, isError: statsError } = useQuery({
     queryKey: ['stats'],
     queryFn: statsApi.getDashboard
   });
@@ -90,19 +90,19 @@ function DashboardPage() {
                   <tbody>
                     {recentOrders.slice(0, 10).map((order) => (
                       <tr key={order._id}>
-                        <td><span className='font-medium'>#{order._id.slice(-8).toUpperCase()} </span></td>
+                        <td><span className='font-medium'>#{order._id?.slice(-8).toUpperCase() || 'N/A'} </span></td>
                         <td>
                           <div>
                             <div className='font-medium'>{order.shippingAddress?.fullName || 'N/A'} </div>
                             <div className='text-sm opacity-60'>
-                              {order.orderItem?.length || 0} item(s)
+                              {order.items?.length || 0} item(s)
                             </div>
                           </div>
                         </td>
                         <td>
                           <div className='text-sm'>
-                            {order.orderItem?.[0]?.name}
-                            {order.orderItem?.length > 1 && ` +${order.orderItem.length - 1} more`}
+                            {order.items?.[0]?.name}
+                            {order.items?.length > 1 && ` +${order.items.length - 1} more`}
                           </div>
                         </td>
                         <td><span className='font-semibold'>₦{(order.totalPrice ?? 0).toFixed(2)}</span></td>
