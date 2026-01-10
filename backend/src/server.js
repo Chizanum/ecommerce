@@ -13,6 +13,7 @@ import productRoutes from './routes/product.route.js';
 import cartRoutes from './routes/cart.route.js';
 import cors from 'cors';
 
+
 const app = express();
 
 // Parse JSON request bodies

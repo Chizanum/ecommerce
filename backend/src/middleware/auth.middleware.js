@@ -6,13 +6,13 @@ export const protectRoute = [
   requireAuth(),
   async (req, res, next) => {
     try {
-      const clerkUserId = req.auth().userId;
+      const clerkId = req.auth().userId;
 
-      if (!clerkUserId) {
+      if (!clerkId) {
         return res.status(401).json({ message: "Unauthorized: No user ID found." });
       }
 
-      const user = await User.findOne({ clerkUserId });
+      const user = await User.findOne({ clerkId });
 
       if (!user) {
         return res.status(401).json({ message: "Unauthorized: User not found." });
@@ -31,7 +31,6 @@ export const adminOnly = (req, res, next) => {
     if (!req.user) {
     return res.status(401).json({ message: "Unauthorized: No user information." });
   }
-
   if (req.user.email?.toLowerCase() === ENV.ADMIN_EMAIL?.toLowerCase()) {
     next();
   } else {

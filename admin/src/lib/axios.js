@@ -1,4 +1,4 @@
- import axios from 'axios';
+import axios from 'axios';
  
 // Create an Axios instance with default configurations
 const baseURL = import.meta.env.VITE_API_BASE_URL;
