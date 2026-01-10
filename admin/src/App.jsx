@@ -6,7 +6,7 @@ import DashboardPage from './pages/DashboardPage';
 import ProductsPage from './pages/ProductsPage';
 import CustomersPage from './pages/CustomersPage';
 import OrdersPage from './pages/OrdersPage';
-import Dashboardlayout from './layouts/Dashboardlayout';
+import Dashboardlayout from './layouts/DashboardLayout';
 import PageLoader from './components/PageLoader';
 
 function App() {
