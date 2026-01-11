@@ -86,9 +86,27 @@ function ProductsPage() {
     setShowModal(true)
   }
 
+  // Cleanup object URLs on unmount or when previews change
+  React.useEffect(() => {
+    return () => {
+      imagePreviews.forEach(url => {
+        if (url.startsWith('blob:')) {
+          URL.revokeObjectURL(url);
+        }
+      });
+    };
+  }, [imagePreviews]);
+
   const handleImageChange = (e) => {
     const files = Array.from(e.target.files);
     if (files.length > 3) return alert("Maximum of 3 images allowed");
+
+    // Revoke old blob URLs before creating new ones
+    imagePreviews.forEach(url => {
+      if (url.startsWith('blob:')) {
+        URL.revokeObjectURL(url);
+      }
+    });
 
     setImages(files);
     setimagePreviews(files.map((file) => URL.createObjectURL(file)))
@@ -99,7 +117,7 @@ function ProductsPage() {
 
     // for new products require images
     if (!isEditing && imagePreviews.length === 0) return alert("Please upload at least one image");
-    
+
     const formDataToSend = new FormData();
     formDataToSend.append("name", formData.name);
     formDataToSend.append("description", formData.description);
@@ -143,7 +161,13 @@ function ProductsPage() {
                 <div className="flex items-center gap-6">
                   <div className="avatar">
                     <div className="w-20 rounded-xl">
-                      <img src={product.imageUrl[0]} alt={product.name} />
+                      <img
+                        src={product.imageUrl && product.imageUrl.length > 0
+                          ? product.imageUrl[0]
+                          : '/placeholder.png'
+                        }
+                        alt={product.name}
+                      />
                     </div>
                   </div>
 

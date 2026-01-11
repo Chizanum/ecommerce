@@ -120,20 +120,36 @@ export async function updateProduct(req, res) {
 export async function deleteProduct(req, res) {
     try {
         const productId = req.params.id;
-
+        // Validate ObjectId
+        if (!mongoose.Types.ObjectId.isValid(productId)) {
+            return res.status(400).json({ message: "Invalid product ID" });
+        }
         const product = await Product.findById(productId);
         if (!product) {
             return res.status(404).json({ message: "Product not found" });
         }
-        
+
+        // Check if product is referenced in any orders
+        const ordersWithProduct = await Order.countDocuments({
+            'items.productId': productId
+        });
+        if (ordersWithProduct > 0) {
+            return res.status(400).json({
+                message: "Cannot delete product that is referenced in existing orders"
+            });
+        }
+
         // Clean up Cloudinary images before deleting the product
         if (product.imageUrl && product.imageUrl.length > 0) {
             const deletePromises = product.imageUrl.map(imageUrl => {
-                // Extract public_id from Cloudinary URL
-                // URL format: https://res.cloudinary.com/{cloud_name}/image/upload/{version}/{public_id}.{format}
-                const urlParts = imageUrl.split('/');
-                const fileNameWithExt = urlParts[urlParts.length - 1];
-                const publicId = `products/${fileNameWithExt.split('.')[0]}`;
+                // Extract public_id from Cloudinary URL using regex
+                // Matches: /upload/v{version}/{folder}/{public_id}.{ext} or /upload/{folder}/{public_id}.{ext}
+                const match = imageUrl.match(/\/upload\/(?:v\d+\/)?(.+)\.[^.]+$/);
+                if (!match) {
+                    console.error(`Failed to parse Cloudinary URL: ${imageUrl}`);
+                    return Promise.resolve();
+                }
+                const publicId = match[1];
                 return cloudinary.uploader.destroy(publicId).catch(err => {
                     console.error(`Failed to delete image ${publicId}:`, err);
                 });
