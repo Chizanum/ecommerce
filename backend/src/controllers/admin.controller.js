@@ -3,7 +3,7 @@ import { Product } from '../models/product.model.js';
 import { Order } from '../models/order.model.js';
 import { User } from '../models/user.model.js';
 import fs from 'fs/promises';
-
+import mongoose from 'mongoose';
 
 
 export async function createProduct(req, res) {
