@@ -43,10 +43,12 @@ export async function createProduct(req, res) {
             price: parseFloat(price),
             stock: parseInt(stock),
             category,
-            images: imageUrls
+            imageUrl: imageUrls
         });
 
+
         return res.status(201).json({ message: 'Product created successfully.', product: newProduct });
+
 
     } catch (error) {
         console.error('Error creating product:', error);
@@ -97,7 +99,7 @@ export async function updateProduct(req, res) {
 
             const uploadResults = await Promise.all(uploadPromises);
             const imageUrls = uploadResults.map(result => result.secure_url);
-            updates.images = imageUrls;
+            updates.imageUrl = imageUrls;
         }
 
         if (!Object.keys(updates).length) {
@@ -115,6 +117,25 @@ export async function updateProduct(req, res) {
     }
 }
 
+export async function deleteProduct(req,res) {
+   try {
+        const productId = req.params.id;
+
+        const product = await Product.findById(productId);
+        if (!product) {
+            return res.status(404).json({ message: "Product not found" });
+        }
+        
+
+        await Product.findByIdAndDelete(productId);
+
+    
+        res.status(200).json({ message: "Product deleted successfully" });
+    } catch (error) {
+        console.error("Error deleting product:", error);
+        res.status(500).json({ message: "Internal server error" });
+    }
+}
 
 export async function getAllOrders(req, res) {
     try {
