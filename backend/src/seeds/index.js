@@ -147,11 +147,17 @@ const products = [
 
 const seedDatabase = async () => {
   try {
+    // Safety check: Only allow seeding in development
+    if (ENV.NODE_ENV === 'production') {
+      console.error("❌ Cannot run seed script in production environment!");
+      process.exit(1);
+    }
     // Connect to MongoDB
     await mongoose.connect(ENV.DB_URL);
     console.log("✅ Connected to MongoDB");
 
     // Clear existing products
+    console.warn("⚠️  WARNING: About to delete all products...");
     await Product.deleteMany({});
     console.log("🗑️  Cleared existing products");
 

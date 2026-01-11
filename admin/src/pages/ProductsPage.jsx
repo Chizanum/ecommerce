@@ -88,7 +88,7 @@ function ProductsPage() {
 
   const handleImageChange = (e) => {
     const files = Array.from(e.target.files);
-    if (files > 3) return alert("Maximum of 3 images allowed");
+    if (files.length > 3) return alert("Maximum of 3 images allowed");
 
     setImages(files);
     setimagePreviews(files.map((file) => URL.createObjectURL(file)))
@@ -97,9 +97,9 @@ function ProductsPage() {
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    // for mew products require images
-    if (isEditing && imagePreviews.length === 0) return alert("Please upload at least one Image");
-
+    // for new products require images
+    if (!isEditing && imagePreviews.length === 0) return alert("Please upload at least one image");
+    
     const formDataToSend = new FormData();
     formDataToSend.append("name", formData.name);
     formDataToSend.append("description", formData.description);

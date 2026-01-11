@@ -108,8 +108,8 @@ export async function updateProduct(req, res) {
 
         await Product.updateOne({ _id: id }, updates);
 
-    const updatedProduct = await Product.findById(id);
-    return res.status(200).json({ message: 'Product updated successfully.', product: updatedProduct });
+        const updatedProduct = await Product.findById(id);
+        return res.status(200).json({ message: 'Product updated successfully.', product: updatedProduct });
 
     } catch (error) {
         console.error('Error updating product:', error);
@@ -117,8 +117,8 @@ export async function updateProduct(req, res) {
     }
 }
 
-export async function deleteProduct(req,res) {
-   try {
+export async function deleteProduct(req, res) {
+    try {
         const productId = req.params.id;
 
         const product = await Product.findById(productId);
@@ -126,10 +126,24 @@ export async function deleteProduct(req,res) {
             return res.status(404).json({ message: "Product not found" });
         }
         
+        // Clean up Cloudinary images before deleting the product
+        if (product.imageUrl && product.imageUrl.length > 0) {
+            const deletePromises = product.imageUrl.map(imageUrl => {
+                // Extract public_id from Cloudinary URL
+                // URL format: https://res.cloudinary.com/{cloud_name}/image/upload/{version}/{public_id}.{format}
+                const urlParts = imageUrl.split('/');
+                const fileNameWithExt = urlParts[urlParts.length - 1];
+                const publicId = `products/${fileNameWithExt.split('.')[0]}`;
+                return cloudinary.uploader.destroy(publicId).catch(err => {
+                    console.error(`Failed to delete image ${publicId}:`, err);
+                });
+            });
+            await Promise.all(deletePromises);
+        }
 
         await Product.findByIdAndDelete(productId);
 
-    
+
         res.status(200).json({ message: "Product deleted successfully" });
     } catch (error) {
         console.error("Error deleting product:", error);

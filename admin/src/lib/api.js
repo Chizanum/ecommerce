@@ -17,8 +17,8 @@ export const productApi = {
         return data;
     },
 
-    delete: async ({ id, formData }) => {
-        const { data } = await axiosInstance.delete(`/admin/products/${id}`, formData);
+    delete: async ({ id }) => {
+        const { data } = await axiosInstance.delete(`/admin/products/${id}`);
         return data;
     }
 }
@@ -34,10 +34,10 @@ export const orderApi = {
         const { data } = await axiosInstance.patch(`/admin/orders/${id}/status`, { status });
         return data;
     }
-}   
+}
 
 export const statsApi = {
-    getDashboard : async () => {
+    getDashboard: async () => {
         const { data } = await axiosInstance.get('/admin/stats');
         return data;
     }
