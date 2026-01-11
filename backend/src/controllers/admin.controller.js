@@ -3,7 +3,7 @@ import { Product } from '../models/product.model.js';
 import { Order } from '../models/order.model.js';
 import { User } from '../models/user.model.js';
 import fs from 'fs/promises';
-
+import mongoose from 'mongoose';
 
 
 export async function createProduct(req, res) {
@@ -43,10 +43,12 @@ export async function createProduct(req, res) {
             price: parseFloat(price),
             stock: parseInt(stock),
             category,
-            images: imageUrls
+            imageUrl: imageUrls
         });
 
+
         return res.status(201).json({ message: 'Product created successfully.', product: newProduct });
+
 
     } catch (error) {
         console.error('Error creating product:', error);
@@ -97,7 +99,7 @@ export async function updateProduct(req, res) {
 
             const uploadResults = await Promise.all(uploadPromises);
             const imageUrls = uploadResults.map(result => result.secure_url);
-            updates.images = imageUrls;
+            updates.imageUrl = imageUrls;
         }
 
         if (!Object.keys(updates).length) {
@@ -106,8 +108,8 @@ export async function updateProduct(req, res) {
 
         await Product.updateOne({ _id: id }, updates);
 
-    const updatedProduct = await Product.findById(id);
-    return res.status(200).json({ message: 'Product updated successfully.', product: updatedProduct });
+        const updatedProduct = await Product.findById(id);
+        return res.status(200).json({ message: 'Product updated successfully.', product: updatedProduct });
 
     } catch (error) {
         console.error('Error updating product:', error);
@@ -115,6 +117,55 @@ export async function updateProduct(req, res) {
     }
 }
 
+export async function deleteProduct(req, res) {
+    try {
+        const productId = req.params.id;
+        // Validate ObjectId
+        if (!mongoose.Types.ObjectId.isValid(productId)) {
+            return res.status(400).json({ message: "Invalid product ID" });
+        }
+        const product = await Product.findById(productId);
+        if (!product) {
+            return res.status(404).json({ message: "Product not found" });
+        }
+
+        // Check if product is referenced in any orders
+        const ordersWithProduct = await Order.countDocuments({
+            'items.productId': productId
+        });
+        if (ordersWithProduct > 0) {
+            return res.status(400).json({
+                message: "Cannot delete product that is referenced in existing orders"
+            });
+        }
+
+        // Clean up Cloudinary images before deleting the product
+        if (product.imageUrl && product.imageUrl.length > 0) {
+            const deletePromises = product.imageUrl.map(imageUrl => {
+                // Extract public_id from Cloudinary URL using regex
+                // Matches: /upload/v{version}/{folder}/{public_id}.{ext} or /upload/{folder}/{public_id}.{ext}
+                const match = imageUrl.match(/\/upload\/(?:v\d+\/)?(.+)\.[^.]+$/);
+                if (!match) {
+                    console.error(`Failed to parse Cloudinary URL: ${imageUrl}`);
+                    return Promise.resolve();
+                }
+                const publicId = match[1];
+                return cloudinary.uploader.destroy(publicId).catch(err => {
+                    console.error(`Failed to delete image ${publicId}:`, err);
+                });
+            });
+            await Promise.all(deletePromises);
+        }
+
+        await Product.findByIdAndDelete(productId);
+
+
+        res.status(200).json({ message: "Product deleted successfully" });
+    } catch (error) {
+        console.error("Error deleting product:", error);
+        res.status(500).json({ message: "Internal server error" });
+    }
+}
 
 export async function getAllOrders(req, res) {
     try {
