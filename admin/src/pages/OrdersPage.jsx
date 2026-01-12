@@ -20,7 +20,7 @@ function OrdersPage() {
   });
 
   const handleStatusChange = (orderId, newStatus) => {
-    updateStatusMutation.mutate({ orderId, status: newStatus });
+    updateStatusMutation.mutate({ id: orderId, status: newStatus });
   };
 
   const orders = ordersData?.orders || [];
