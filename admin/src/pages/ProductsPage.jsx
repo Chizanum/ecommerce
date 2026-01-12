@@ -1,6 +1,6 @@
 import React from 'react';
 import { useState } from 'react';
-import { PlusIcon, Trash2Icon, PencilIcon, XIcon, ImageIcon } from 'lucide-react';
+import { PlusIcon, Trash2Icon, PencilIcon, XIcon, ImageIcon, Loader2Icon } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { productApi } from '../lib/api';
 import { getStockStatusBadge } from '../lib/utils';
@@ -137,256 +137,343 @@ function ProductsPage() {
   }
 
   return (
-    <div className="space-y-6">
-      {/* HEADER */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">Products</h1>
-          <p className="text-base-content/70 mt-1">Manage your product inventory</p>
-        </div>
-        <button onClick={() => setShowModal(true)} className="btn btn-primary gap-2">
-          <PlusIcon className="w-5 h-5" />
-          Add Product
-        </button>
+    isLoading
+      ? <div className="flex items-center justify-center w-full h-screen">
+        <Loader2Icon className="animate-spin size-10 text-primary" />
       </div>
+      :
+      <div className="space-y-6">
+        {/* HEADER */}
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold">Products</h1>
+            <p className="text-base-content/70 mt-1">Manage your product inventory</p>
+          </div>
+          <button onClick={() => setShowModal(true)} className="btn btn-primary gap-2">
+            <PlusIcon className="w-5 h-5" />
+            <p className='hidden md:inline'>Add Product</p>
+          </button>
+        </div>
 
-      {/* PRODUCTS GRID */}
-      <div className="grid grid-cols-1 gap-4">
-        {products?.map((product) => {
-          const status = getStockStatusBadge(product.stock);
+        {/* PRODUCTS GRID */}
+        <div className="grid grid-cols-1 gap-4 md:gap-6">
+          {products?.map((product) => {
+            const status = getStockStatusBadge(product.stock);
 
-          return (
-            <div key={product._id} className="card bg-base-100 shadow-xl">
-              <div className="card-body">
-                <div className="flex items-center gap-6">
-                  <div className="avatar">
-                    <div className="w-20 rounded-xl">
+            return (
+              <div key={product._id} className="grid gap-4">
+
+                {/* ✅ MOBILE CARD */}
+                <div className="block md:hidden">
+                  <div className="card bg-base-100 shadow-sm">
+                    <figure className='max-h-60'>
                       <img
-                        src={product.imageUrl && product.imageUrl.length > 0
-                          ? product.imageUrl[0]
-                          : '/placeholder.png'
+                        src={
+                          product.imageUrl?.[0] || "/placeholder.png"
                         }
                         alt={product.name}
                       />
+                    </figure>
+
+                    <div className="card-body">
+                      <h2 className="card-title">
+                        <span className='max-w-[160px] sm:max-w-[220px] md:max-w-none
+                          line-clamp-1 md:line-clamp-none'>{product.name}</span>
+                        <div className={` badge ${status.class} badge-sm text-sm`}>
+                          {status.text}
+                        </div>
+                      </h2>
+
+                      <p className="text-xs text-base-content/70">
+                        {product.category}
+                      </p>
+                      <div className="flex mt-2 justify-between">
+                        <div className='flex gap-3'>
+                          <span className="font-bold">₦{product.price}</span>
+                          <span className="text-sm">{product.stock} units</span>
+                        </div>
+
+
+                        <div className="card-actions justify-end">
+                          <button
+                            className="btn btn-sm md:btn-square btn-ghost"
+                            onClick={() => handleEdit(product)}
+                          >
+                            <PencilIcon className="w-5 h-5" />
+                          </button>
+                          <button
+                            className="btn btn-sm md:btn-square btn-ghost text-error"
+                            onClick={() => {
+                              setDeletingId(product._id);
+                              deleteProductMutation.mutate(
+                                { id: product._id },
+                                {
+                                  onSettled: () => setDeletingId(null),
+                                }
+                              );
+                            }}
+                          >
+                            {deleteProductMutation.isPending && deletingId === product._id ? (
+                              <span className="loading loading-spinner"></span>
+                            ) : (
+                              <Trash2Icon className="w-5 h-5" />
+                            )}
+                          </button>
+                        </div>
+                      </div>
                     </div>
                   </div>
+                </div>
 
-                  <div className="flex-1">
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <h3 className="card-title">{product.name}</h3>
-                        <p className="text-base-content/70 text-sm">{product.category}</p>
-                      </div>
-                      <div className={`badge ${status.class}`}>{status.text}</div>
-                    </div>
-                    <div className="flex items-center gap-6 mt-4">
-                      <div>
-                        <p className="text-xs text-base-content/70">Price</p>
-                        <p className="font-bold text-lg">${product.price}</p>
-                      </div>
-                      <div>
-                        <p className="text-xs text-base-content/70">Stock</p>
-                        <p className="font-bold text-lg">{product.stock} units</p>
-                      </div>
-                    </div>
-                  </div>
+                {/* ✅ DESKTOP CARD */}
+                <div className="hidden md:block">
+                  <div className="card bg-base-100 shadow-xl">
+                    <div className="card-body">
+                      <div className="flex items-center gap-6">
+                        <div className="avatar">
+                          <div className="w-16 md:w-20 rounded-xl">
+                            <img
+                              src={product.imageUrl && product.imageUrl.length > 0
+                                ? product.imageUrl[0]
+                                : '/placeholder.png'
+                              }
+                              alt={product.name}
+                            />
+                          </div>
+                        </div>
 
-                  <div className="card-actions">
-                    <button
-                      className="btn btn-square btn-ghost"
-                      onClick={() => handleEdit(product)}
-                    >
-                      <PencilIcon className="w-5 h-5" />
-                    </button>
-                    <button
-                      className="btn btn-square btn-ghost text-error"
-                      onClick={() => {
-                        setDeletingId(product._id);
-                        deleteProductMutation.mutate(
-                          { id: product._id },
-                          {
-                            onSettled: () => setDeletingId(null),
-                          }
-                        );
-                      }}
-                    >
-                      {deleteProductMutation.isPending && deletingId === product._id ? (
-                        <span className="loading loading-spinner"></span>
-                      ) : (
-                        <Trash2Icon className="w-5 h-5" />
-                      )}
-                    </button>
+                        <div className="flex-1">
+                          <div className="flex items-start gap-3">
+                            <div className="flex-1 min-w-0">
+                              <h3
+                                className="card-title text-base md:text-lg
+                          max-w-[160px] sm:max-w-[220px] md:max-w-none
+                          line-clamp-2 md:line-clamp-none"
+                                title={product.name}
+                              >
+                                {product.name}
+                              </h3>
+                              <p className="text-base-content/70 text-sm">{product.category}</p>
+                            </div>
+                            <div className="shrink-0">
+                              <div
+                                className={`badge badge-sm md:badge-md ${status.class}
+                                    whitespace-nowrap`}
+                              >
+                                {status.text}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-4 md:gap-6 mt-4">
+                            <div>
+                              <p className="text-xs text-base-content/70">Price</p>
+                              <p className="font-bold text-base md:text-lg">₦{product.price}</p>
+                            </div>
+                            <div>
+                              <p className="text-xs text-base-content/70">Stock</p>
+                              <p className="font-bold text-base md:text-lg">{product.stock} units</p>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="card-actions md:self-auto self-start md:mt-0 mt-4">
+                          <button
+                            className="btn btn-sm md:btn-square btn-ghost"
+                            onClick={() => handleEdit(product)}
+                          >
+                            <PencilIcon className="w-5 h-5" />
+                          </button>
+                          <button
+                            className="btn btn-sm md:btn-square btn-ghost text-error"
+                            onClick={() => {
+                              setDeletingId(product._id);
+                              deleteProductMutation.mutate(
+                                { id: product._id },
+                                {
+                                  onSettled: () => setDeletingId(null),
+                                }
+                              );
+                            }}
+                          >
+                            {deleteProductMutation.isPending && deletingId === product._id ? (
+                              <span className="loading loading-spinner"></span>
+                            ) : (
+                              <Trash2Icon className="w-5 h-5" />
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
+            );
+          })}
+        </div>
+
+        {/* ADD/EDIT PRODUCT MODAL */}
+
+        <input type="checkbox" className="modal-toggle" checked={showModal} readOnly />
+
+        <div className="modal">
+          <div className="modal-box max-w-2xl">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-bold text-2xl">
+                {isEditing ? "Edit Product" : "Add New Product"}
+              </h3>
+
+              <button onClick={closeModal} className="btn btn-sm btn-circle btn-ghost">
+                <XIcon className="w-5 h-5" />
+              </button>
             </div>
-          );
-        })}
-      </div>
 
-      {/* ADD/EDIT PRODUCT MODAL */}
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="form-control">
+                  <label className="label">
+                    <span>Product Name</span>
+                  </label>
 
-      <input type="checkbox" className="modal-toggle" checked={showModal} readOnly />
+                  <input
+                    type="text"
+                    placeholder="Enter product name"
+                    className="input input-bordered"
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    required
+                  />
+                </div>
 
-      <div className="modal">
-        <div className="modal-box max-w-2xl">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="font-bold text-2xl">
-              {isEditing ? "Edit Product" : "Add New Product"}
-            </h3>
+                <div className="form-control">
+                  <label className="label">
+                    <span>Category</span>
+                  </label>
+                  <select
+                    className="select select-bordered"
+                    value={formData.category}
+                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                    required
+                  >
+                    <option value="">Select category</option>
+                    <option value="Electronics">Electronics</option>
+                    <option value="Accessories">Accessories</option>
+                    <option value="Fashion">Fashion</option>
+                    <option value="Sports">Sports</option>
+                  </select>
+                </div>
+              </div>
 
-            <button onClick={closeModal} className="btn btn-sm btn-circle btn-ghost">
-              <XIcon className="w-5 h-5" />
-            </button>
-          </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="form-control">
+                  <label className="label">
+                    <span>Price (₦)</span>
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    placeholder="0.00"
+                    className="input input-bordered"
+                    value={formData.price}
+                    onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+                    required
+                  />
+                </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="form-control">
+                <div className="form-control">
+                  <label className="label">
+                    <span>Stock</span>
+                  </label>
+                  <input
+                    type="number"
+                    placeholder="0"
+                    className="input input-bordered"
+                    value={formData.stock}
+                    onChange={(e) => setFormData({ ...formData, stock: e.target.value })}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="form-control flex flex-col gap-2">
                 <label className="label">
-                  <span>Product Name</span>
+                  <span>Description</span>
                 </label>
-
-                <input
-                  type="text"
-                  placeholder="Enter product name"
-                  className="input input-bordered"
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                <textarea
+                  className="textarea textarea-bordered h-24 w-full"
+                  placeholder="Enter product description"
+                  value={formData.description}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                   required
                 />
               </div>
 
               <div className="form-control">
                 <label className="label">
-                  <span>Category</span>
+                  <span className="label-text font-semibold text-base flex items-center gap-2">
+                    <ImageIcon className="h-5 w-5" />
+                    Product Images
+                  </span>
+                  <span className="label-text-alt text-xs opacity-60">Max 3 images</span>
                 </label>
-                <select
-                  className="select select-bordered"
-                  value={formData.category}
-                  onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                  required
+
+                <div className="bg-base-200 rounded-xl p-4 border-2 border-dashed border-base-300 hover:border-primary transition-colors">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={handleImageChange}
+                    className="file-input file-input-bordered file-input-primary w-full"
+                    required={!isEditing}
+                  />
+
+                  {isEditing && (
+                    <p className="text-xs text-base-content/60 mt-2 text-center">
+                      Leave empty to keep current images
+                    </p>
+                  )}
+                </div>
+
+                {imagePreviews.length > 0 && (
+                  <div className="flex gap-2 mt-2">
+                    {imagePreviews.map((preview, index) => (
+                      <div key={index} className="avatar">
+                        <div className="w-20 rounded-lg">
+                          <img src={preview} alt={`Preview ${index + 1}`} />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="modal-action">
+                <button
+                  type="button"
+                  onClick={closeModal}
+                  className="btn"
+                  disabled={createProductMutation.isPending || updateProductMutation.isPending}
                 >
-                  <option value="">Select category</option>
-                  <option value="Electronics">Electronics</option>
-                  <option value="Accessories">Accessories</option>
-                  <option value="Fashion">Fashion</option>
-                  <option value="Sports">Sports</option>
-                </select>
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={createProductMutation.isPending || updateProductMutation.isPending}
+                >
+                  {createProductMutation.isPending || updateProductMutation.isPending ? (
+                    <span className="loading loading-spinner"></span>
+                  ) : isEditing ? (
+                    "Update Product"
+                  ) : (
+                    "Add Product"
+                  )}
+                </button>
               </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="form-control">
-                <label className="label">
-                  <span>Price ($)</span>
-                </label>
-                <input
-                  type="number"
-                  step="0.01"
-                  placeholder="0.00"
-                  className="input input-bordered"
-                  value={formData.price}
-                  onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-                  required
-                />
-              </div>
-
-              <div className="form-control">
-                <label className="label">
-                  <span>Stock</span>
-                </label>
-                <input
-                  type="number"
-                  placeholder="0"
-                  className="input input-bordered"
-                  value={formData.stock}
-                  onChange={(e) => setFormData({ ...formData, stock: e.target.value })}
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="form-control flex flex-col gap-2">
-              <label className="label">
-                <span>Description</span>
-              </label>
-              <textarea
-                className="textarea textarea-bordered h-24 w-full"
-                placeholder="Enter product description"
-                value={formData.description}
-                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                required
-              />
-            </div>
-
-            <div className="form-control">
-              <label className="label">
-                <span className="label-text font-semibold text-base flex items-center gap-2">
-                  <ImageIcon className="h-5 w-5" />
-                  Product Images
-                </span>
-                <span className="label-text-alt text-xs opacity-60">Max 3 images</span>
-              </label>
-
-              <div className="bg-base-200 rounded-xl p-4 border-2 border-dashed border-base-300 hover:border-primary transition-colors">
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  onChange={handleImageChange}
-                  className="file-input file-input-bordered file-input-primary w-full"
-                  required={!isEditing}
-                />
-
-                {isEditing && (
-                  <p className="text-xs text-base-content/60 mt-2 text-center">
-                    Leave empty to keep current images
-                  </p>
-                )}
-              </div>
-
-              {imagePreviews.length > 0 && (
-                <div className="flex gap-2 mt-2">
-                  {imagePreviews.map((preview, index) => (
-                    <div key={index} className="avatar">
-                      <div className="w-20 rounded-lg">
-                        <img src={preview} alt={`Preview ${index + 1}`} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="modal-action">
-              <button
-                type="button"
-                onClick={closeModal}
-                className="btn"
-                disabled={createProductMutation.isPending || updateProductMutation.isPending}
-              >
-                Cancel
-              </button>
-
-              <button
-                type="submit"
-                className="btn btn-primary"
-                disabled={createProductMutation.isPending || updateProductMutation.isPending}
-              >
-                {createProductMutation.isPending || updateProductMutation.isPending ? (
-                  <span className="loading loading-spinner"></span>
-                ) : isEditing ? (
-                  "Update Product"
-                ) : (
-                  "Add Product"
-                )}
-              </button>
-            </div>
-          </form>
+            </form>
+          </div>
         </div>
       </div>
-    </div>
   );
 }
 
