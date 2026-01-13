@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { Product } from "../models/product.model.js";
 import { ENV } from "../config/env.js";
+import { Order } from "../models/order.model.js";
 
 const products = [
   {
@@ -145,6 +146,62 @@ const products = [
   },
 ];
 
+const orders = [
+  {
+    userId: '6959695f8e8e6a69c9387181',
+    clerkId: "user_37lAbjxumtGT3WxHIm68HHHKat2",
+    items: [{
+      productId: "69662ef2c727a564facd6691",
+      name: "Coffee Table Book Collection",
+      quantity: 3,
+      price: 39.99,
+      image: "https://images.unsplash.com/photo-1495446815901-a7297e633e8d?w=500",
+    },
+    {
+      productId: "69662ef2c727a564facd668f",
+      name: "Yoga Mat Pro",
+      quantity: 1,
+      price: 49.99,
+      image: "https://images.unsplash.com/photo-1601925260368-ae2f83cf8b7f?w=500",
+    }
+    ],
+    shippingAddress: {
+      fullName: "Idemili Chizanum",
+      streetAddress: "No 5 ozo ocheoha link road",
+      city: "Enugu North",
+      state: "Enugu",
+      zipCode: "400122",
+      country: "Nigeria",
+      phoneNumber: "08030773389",
+    },
+    paymentResult: 'success',
+    totalPrice: 169.96,
+  },
+  {
+    userId: '6959695f8e8e6a69c9387181',
+    clerkId: "user_37lAbjxumtGT3WxHIm68HHHKat2",
+    items: [{
+      productId: "69662ef2c727a564facd668e",
+      name: "Classic Denim Jacket",
+      quantity: 3,
+      price: 39.99,
+      image: "https://images.unsplash.com/photo-1495446815901-a7297e633e8d?w=500",
+    }
+    ],
+    shippingAddress: {
+      fullName: "Idemili Chizanum",
+      streetAddress: "No 5 ozo ocheoha link road",
+      city: "Enugu North",
+      state: "Enugu",
+      zipCode: "400122",
+      country: "Nigeria",
+      phoneNumber: "08030773389",
+    },
+    paymentResult: 'success',
+    totalPrice: 119.97,
+  },
+];
+
 const seedDatabase = async () => {
   try {
     // Safety check: Only allow seeding in development
@@ -159,10 +216,12 @@ const seedDatabase = async () => {
     // Clear existing products
     console.warn("⚠️  WARNING: About to delete all products...");
     await Product.deleteMany({});
+    await Order.deleteMany({});
     console.log("🗑️  Cleared existing products");
 
     // Insert seed products
     await Product.insertMany(products);
+    await Order.insertMany(orders);
     console.log(`✅ Successfully seeded ${products.length} products`);
 
     // Display summary

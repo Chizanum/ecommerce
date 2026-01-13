@@ -61,7 +61,7 @@ function OrdersPage() {
 
                 <tbody>
                   {orders.map((order) => {
-                    const totalQuantity = order.orderItems.reduce(
+                    const totalQuantity = order.items.reduce(
                       (sum, item) => sum + item.quantity,
                       0
                     );
@@ -82,8 +82,8 @@ function OrdersPage() {
                         <td>
                           <div className="font-medium">{totalQuantity} items</div>
                           <div className="text-sm opacity-60">
-                            {order.orderItems[0]?.name}
-                            {order.orderItems.length > 1 && ` +${order.orderItems.length - 1} more`}
+                            {order.items[0]?.name}
+                            {order.items.length > 1 && ` +${order.items.length - 1} more`}
                           </div>
                         </td>
 
