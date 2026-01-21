@@ -39,7 +39,12 @@ export const adminOnly = (req, res, next) => {
   console.log("User Role:", req.user?.role);
   console.log("Env Admin Email:", ENV.ADMIN_EMAIL);
 
-  if ((req.user.role === 'admin') || (req.user.email?.toLowerCase() === ENV.ADMIN_EMAIL?.toLowerCase())) {
+  const adminEmails = (ENV.ADMIN_EMAIL || "").split("||").map(email => email.trim().toLowerCase());
+  const userEmail = req.user.email?.toLowerCase();
+
+  console.log("Allowed Admin Emails:", adminEmails);
+
+  if ((req.user.role === 'admin') || (userEmail && adminEmails.includes(userEmail))) {
     next();
   } else {
     console.log("Admin check failed.");

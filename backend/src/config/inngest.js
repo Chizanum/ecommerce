@@ -12,7 +12,7 @@ export const inngest = new Inngest({
     eventKey: isCloud ? ENV.INNGEST_EVENT_KEY : undefined,
     // Force local mode behavior (tunnel) even if Event Key is present.
     // This allows the local server to receive events via the Dev Server.
-    baseUrl: "http://localhost:8288"
+    baseUrl: ENV.CLIENT_URL,
 });
 
 const syncUser = inngest.createFunction(

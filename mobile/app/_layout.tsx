@@ -23,6 +23,12 @@ export default function RootLayout() {
       })
   );
 
+  console.log("------------------------");
+  console.log("MOBILE APP ENV DEBUG");
+  console.log("API URL:", process.env.EXPO_PUBLIC_API_URL);
+  console.log("CLERK KEY:", process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ? "Set" : "Not Set");
+  console.log("------------------------");
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
