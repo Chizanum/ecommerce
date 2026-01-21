@@ -3,8 +3,8 @@ import { ENV } from './env.js';
 
 const transporter = nodemailer.createTransport({
     host: ENV.SMTP_HOST || 'smtp.gmail.com',
-    port: 465,
-    secure: true, // true for 465, false for other ports
+    port: parseInt(ENV.SMTP_PORT || '587'),
+    secure: parseInt(ENV.SMTP_PORT || '587') === 465, // true for 465, false for other ports
     auth: {
         user: ENV.SMTP_USER,
         pass: ENV.SMTP_PASS,
