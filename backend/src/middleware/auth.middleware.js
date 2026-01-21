@@ -34,9 +34,15 @@ export const adminOnly = (req, res, next) => {
   if (!req.user) {
     return res.status(401).json({ message: "Unauthorized: No user information." });
   }
+  console.log("Admin Check Debug:");
+  console.log("User Email:", req.user?.email);
+  console.log("User Role:", req.user?.role);
+  console.log("Env Admin Email:", ENV.ADMIN_EMAIL);
+
   if ((req.user.role === 'admin') || (req.user.email?.toLowerCase() === ENV.ADMIN_EMAIL?.toLowerCase())) {
     next();
   } else {
+    console.log("Admin check failed.");
     return res.status(403).json({ message: "Forbidden: Admins only." });
   }
 }; 
