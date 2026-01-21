@@ -2,6 +2,7 @@ import cloudinary from '../config/cloudinary.js';
 import { Product } from '../models/product.model.js';
 import { Order } from '../models/order.model.js';
 import { User } from '../models/user.model.js';
+import { Cart } from '../models/cart.model.js';
 import fs from 'fs/promises';
 import mongoose from 'mongoose';
 
@@ -56,10 +57,63 @@ export async function createProduct(req, res) {
     }
 }
 
-export async function getAllProducts(_, res) {
+export async function getAllProducts(req, res) {
     try {
-        const products = await Product.find().sort({ createdAt: -1 });// Fetch all products, newest first
-        return res.status(200).json({ products });
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 10;
+        const skip = (page - 1) * limit;
+        const search = req.query.search;
+        const category = req.query.categoryId || req.query.category;
+        const sortBy = req.query.sortBy || 'newest';
+
+        let query = {};
+        if (search) {
+            query.name = { $regex: search, $options: 'i' };
+        }
+        if (category && category !== 'All') {
+            // Assuming category is stored as a string ID or name. 
+            // If filter sends 'All', we should ignore it.
+            query.category = category;
+        }
+
+        let sort = {};
+        switch (sortBy) {
+            case 'price_asc':
+                sort = { price: 1 };
+                break;
+            case 'price_desc':
+                sort = { price: -1 };
+                break;
+            case 'recent':
+            case 'newest':
+            default:
+                sort = { createdAt: -1 };
+                break;
+        }
+
+        const [products, total] = await Promise.all([
+            Product.find(query).sort(sort).skip(skip).limit(limit),
+            Product.countDocuments(query)
+        ]);
+
+        const mappedProducts = products.map(p => ({
+            ...p.toObject(),
+            id: p._id.toString(),
+            imageUrl: p.imageUrl[0] || '',
+            images: p.imageUrl,
+            categoryId: p.category
+        }));
+
+        return res.status(200).json({
+            data: mappedProducts,
+            products: mappedProducts,
+            pagination: {
+                page,
+                limit,
+                total,
+                totalPages: Math.ceil(total / limit)
+            }
+        });
     } catch (error) {
         console.error('Error fetching products:', error);
         return res.status(500).json({ message: 'Internal server error.' });
@@ -169,10 +223,38 @@ export async function deleteProduct(req, res) {
 
 export async function getAllOrders(req, res) {
     try {
-        const orders = await Order.find().populate('userId', "name email")
-            .populate('items.productId')
-            .sort({ createdAt: -1 }); // Newest orders first
-        return res.status(200).json({ orders });
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 10;
+        const skip = (page - 1) * limit;
+        const search = req.query.search;
+
+        let query = {};
+        if (search) {
+            // Check if it's a valid ObjectId for exact match, otherwise could be regex on other fields if needed
+            if (mongoose.Types.ObjectId.isValid(search)) {
+                query._id = search;
+            }
+        }
+
+        const [orders, total] = await Promise.all([
+            Order.find(query)
+                .populate('userId', "name email")
+                .populate('items.productId')
+                .sort({ createdAt: -1 })
+                .skip(skip)
+                .limit(limit),
+            Order.countDocuments(query)
+        ]);
+
+        return res.status(200).json({
+            orders,
+            pagination: {
+                page,
+                limit,
+                total,
+                totalPages: Math.ceil(total / limit)
+            }
+        });
     } catch (error) {
         console.error('Error fetching orders:', error);
         return res.status(500).json({ message: 'Internal server error.' });
@@ -185,7 +267,7 @@ export async function updateOrderStatus(req, res) {
         const { status } = req.body;
 
         // Validate status
-        const validStatuses = ['Pending', 'shipped', 'delivered', 'Cancelled'];
+        const validStatuses = ['Pending', 'Shipped', 'Delivered', 'Cancelled'];
         if (!validStatuses.includes(status)) {
             return res.status(400).json({ message: 'Invalid order status.' });
         }
@@ -197,11 +279,11 @@ export async function updateOrderStatus(req, res) {
 
         order.status = status;
 
-        if (status === 'shipped' && !order.shippedAt) {
+        if (status === 'Shipped' && !order.shippedAt) {
             order.shippedAt = new Date();
         }
 
-        if (status === 'delivered' && !order.deliveredAt) {
+        if (status === 'Delivered' && !order.deliveredAt) {
             order.deliveredAt = new Date();
         }
 
@@ -214,10 +296,35 @@ export async function updateOrderStatus(req, res) {
     }
 }
 
-export async function getAllCustomers(_, res) {
+export async function getAllCustomers(req, res) {
     try {
-        const customers = await User.find().sort({ createdAt: -1 });
-        return res.status(200).json({ customers });
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 10;
+        const skip = (page - 1) * limit;
+        const search = req.query.search;
+
+        let query = {};
+        if (search) {
+            query.$or = [
+                { name: { $regex: search, $options: 'i' } },
+                { email: { $regex: search, $options: 'i' } }
+            ];
+        }
+
+        const [customers, total] = await Promise.all([
+            User.find(query).sort({ createdAt: -1 }).skip(skip).limit(limit),
+            User.countDocuments(query)
+        ]);
+
+        return res.status(200).json({
+            customers,
+            pagination: {
+                page,
+                limit,
+                total,
+                totalPages: Math.ceil(total / limit)
+            }
+        });
     } catch (error) {
         console.error('Error fetching customers:', error);
         return res.status(500).json({ message: 'Internal server error.' });
@@ -225,6 +332,71 @@ export async function getAllCustomers(_, res) {
 
 }
 
+export async function getCustomerById(req, res) {
+    try {
+        const { id } = req.params;
+        const user = await User.findById(id)
+            .populate('wishlist')
+            .populate({
+                path: 'lastViewedProducts.productId',
+                model: 'Product'
+            });
+
+        if (!user) {
+            return res.status(404).json({ message: "Customer not found" });
+        }
+
+        const orders = await Order.find({ userId: id }).sort({ createdAt: -1 });
+
+        const cart = await Cart.findOne({ userId: id }).populate('items.productId');
+
+        // Calculate total spent (excluding cancelled orders)
+        const totalSpent = orders.reduce((total, order) => {
+            if (order.status !== 'Cancelled') {
+                return total + order.totalPrice;
+            }
+            return total;
+        }, 0);
+
+        return res.status(200).json({
+            user,
+            orders,
+            cart,
+            totalSpent
+        });
+    } catch (error) {
+        console.error('Error fetching customer details:', error);
+        return res.status(500).json({ message: 'Internal server error' });
+    }
+}
+
+
+// Update user role (admin only)
+export async function updateUserRole(req, res) {
+    try {
+        const { id } = req.params;
+        const { role } = req.body;
+
+        if (!['user', 'admin'].includes(role)) {
+            return res.status(400).json({ message: "Invalid role." });
+        }
+
+        const user = await User.findByIdAndUpdate(
+            id,
+            { role },
+            { new: true }
+        );
+
+        if (!user) {
+            return res.status(404).json({ message: "User not found." });
+        }
+
+        return res.status(200).json({ message: "User role updated.", user });
+    } catch (error) {
+        console.error("Error updating user role:", error);
+        return res.status(500).json({ message: "Internal server error." });
+    }
+}
 
 export async function getDashboardStats(_, res) {
     try {

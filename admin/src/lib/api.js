@@ -25,8 +25,8 @@ export const productApi = {
 
 
 export const orderApi = {
-    getAll: async () => {
-        const { data } = await axiosInstance.get('/admin/orders');
+    getAll: async (params) => {
+        const { data } = await axiosInstance.get('/admin/orders', { params });
         return data;
     },
 
@@ -41,11 +41,15 @@ export const statsApi = {
         const { data } = await axiosInstance.get('/admin/stats');
         return data;
     }
-} 
+}
 
 export const customerApi = {
-    getAll: async () => {
-        const { data } = await axiosInstance.get('/admin/customers');
+    getAll: async (params) => {
+        const { data } = await axiosInstance.get('/admin/customers', { params });
+        return data;
+    },
+    getById: async (id) => {
+        const { data } = await axiosInstance.get(`/admin/customers/${id}`);
         return data;
     }
 } 

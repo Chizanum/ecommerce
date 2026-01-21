@@ -1,15 +1,25 @@
+import { useState } from "react";
 import { orderApi } from "../lib/api";
 import { formatDate } from "../lib/utils";
-
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router";
+import { Search, ChevronLeft, ChevronRight } from "lucide-react";
+import { useDebounce } from "../hooks/useDebounce";
 
 function OrdersPage() {
   const queryClient = useQueryClient();
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 500);
 
-  const { data: ordersData, isLoading } = useQuery({
-    queryKey: ["orders"],
-    queryFn: orderApi.getAll,
+  const { data, isLoading } = useQuery({
+    queryKey: ["orders", page, debouncedSearch],
+    queryFn: () => orderApi.getAll({ page, search: debouncedSearch }),
+    keepPreviousData: true,
   });
+
+  const orders = data?.orders || [];
+  const pagination = data?.pagination || { page: 1, limit: 10, total: 0, totalPages: 1 };
 
   const updateStatusMutation = useMutation({
     mutationFn: orderApi.updateStatus,
@@ -23,7 +33,7 @@ function OrdersPage() {
     updateStatusMutation.mutate({ id: orderId, status: newStatus });
   };
 
-  const orders = ordersData?.orders || [];
+
 
   return (
     <div className="space-y-6">
@@ -31,6 +41,20 @@ function OrdersPage() {
       <div className="flex flex-col gap-2">
         <h1 className="text-2xl font-bold">Orders</h1>
         <p className="text-base-content/70">Manage customer orders</p>
+      </div>
+
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 opacity-50" />
+        <input
+          type="text"
+          placeholder="Search by Order ID..."
+          className="input input-bordered w-full max-w-sm pl-10"
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
+        />
       </div>
 
       {/* ORDERS TABLE */}
@@ -73,7 +97,11 @@ function OrdersPage() {
                         </td>
 
                         <td>
-                          <div className="font-medium">{order.shippingAddress.fullName}</div>
+                          <div className="font-medium">
+                            <Link to={`/customers/${order.userId?._id}`} className="hover:underline hover:text-primary transition-colors">
+                              {order.shippingAddress.fullName}
+                            </Link>
+                          </div>
                           <div className="text-sm opacity-60">
                             {order.shippingAddress.city}, {order.shippingAddress.state}
                           </div>
@@ -98,9 +126,10 @@ function OrdersPage() {
                             className="select select-sm"
                             disabled={updateStatusMutation.isPending}
                           >
-                            <option value="pending">Pending</option>
-                            <option value="shipped">Shipped</option>
-                            <option value="delivered">Delivered</option>
+                            <option value="Pending">Pending</option>
+                            <option value="Shipped">Shipped</option>
+                            <option value="Delivered">Delivered</option>
+                            <option value="Cancelled">Cancelled</option>
                           </select>
                         </td>
 
@@ -112,6 +141,31 @@ function OrdersPage() {
                   })}
                 </tbody>
               </table>
+            </div>
+          )}
+
+          {/* PAGINATION */}
+          {pagination.totalPages > 1 && (
+            <div className="flex justify-center mt-4">
+              <div className="join">
+                <button
+                  className="join-item btn"
+                  disabled={page === 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button className="join-item btn">
+                  Page {page} of {pagination.totalPages}
+                </button>
+                <button
+                  className="join-item btn"
+                  disabled={page === pagination.totalPages}
+                  onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
             </div>
           )}
         </div>

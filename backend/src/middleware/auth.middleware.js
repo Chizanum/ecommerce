@@ -1,6 +1,6 @@
 import { requireAuth } from "@clerk/express";
 import { User } from "../models/user.model.js";
-import { ENV  } from "../config/env.js";
+import { ENV } from "../config/env.js";
 
 export const protectRoute = [
   requireAuth(),
@@ -18,6 +18,9 @@ export const protectRoute = [
         return res.status(401).json({ message: "Unauthorized: User not found." });
       }
 
+      user.lastActive = new Date();
+      await user.save(); // Track activity
+
       req.user = user; // Attach user to request object
       next();
     } catch (error) {
@@ -28,10 +31,10 @@ export const protectRoute = [
 ];
 
 export const adminOnly = (req, res, next) => {
-    if (!req.user) {
+  if (!req.user) {
     return res.status(401).json({ message: "Unauthorized: No user information." });
   }
-  if (req.user.email?.toLowerCase() === ENV.ADMIN_EMAIL?.toLowerCase()) {
+  if ((req.user.role === 'admin') || (req.user.email?.toLowerCase() === ENV.ADMIN_EMAIL?.toLowerCase())) {
     next();
   } else {
     return res.status(403).json({ message: "Forbidden: Admins only." });

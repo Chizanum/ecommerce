@@ -25,6 +25,14 @@ const addressSchema = new mongoose.Schema({
         type: String,
         required: true,
     },
+    zipCode: {
+        type: String,
+        required: true,
+    },
+    country: {
+        type: String,
+        required: true,
+    },
     isDefault: {
         type: Boolean,
         default: false,
@@ -40,8 +48,8 @@ const userSchema = new mongoose.Schema({
     name: {
         type: String,
         required: true,
-    }, 
-    imageUrl : {
+    },
+    imageUrl: {
         type: String,
         default: "",
     },
@@ -50,12 +58,38 @@ const userSchema = new mongoose.Schema({
         required: true,
         unique: true,
     },
+    role: {
+        type: String,
+        enum: ['user', 'admin'],
+        default: 'user'
+    },
     addresses: [addressSchema],
     wishlist: [{
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Product',
     }],
-}, { timestamps: true }); 
+    paymentMethods: [{
+        type: { type: String, enum: ['card', 'paypal'], default: 'card' },
+        last4: String,
+        brand: String,
+        expiryMonth: Number,
+        expiryYear: Number,
+        isDefault: { type: Boolean, default: false }
+    }],
+    lastActive: {
+        type: Date,
+        default: Date.now,
+    },
+    lastViewedProducts: [{
+        productId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'Product',
+        },
+        viewedAt: {
+            type: Date,
+            default: Date.now,
+        }
+    }],
+}, { timestamps: true });
 
 export const User = mongoose.model('User', userSchema);
-    

@@ -1,6 +1,46 @@
 import { Cart } from "../models/cart.model.js";
 import { Product } from "../models/product.model.js";
 
+const formatCart = (cart) => {
+    // Filter out items where productId is null (population failed) or undefined
+    const validItems = (cart.items || []).filter(item => item.productId);
+
+    const items = validItems.map(item => {
+        const product = item.productId;
+        const isPopulated = product && product.name;
+
+        return {
+            id: item._id.toString(),
+            productId: isPopulated ? product._id.toString() : item.productId.toString(),
+            quantity: item.quantity,
+            product: isPopulated ? {
+                id: product._id.toString(),
+                name: product.name,
+                price: product.price,
+                imageUrl: Array.isArray(product.imageUrl) ? product.imageUrl[0] : (product.imageUrl || ""),
+                description: product.description,
+                stock: product.stock,
+                categoryId: product.category
+            } : null
+        };
+    });
+
+    const totalAmount = items.reduce((acc, item) => {
+        if (item.product) {
+            return acc + (item.product.price * item.quantity);
+        }
+        return acc;
+    }, 0);
+
+    return {
+        id: cart._id,
+        userId: cart.userId,
+        clerkId: cart.clerkId,
+        items,
+        totalAmount
+    };
+};
+
 
 export async function addToCart(req, res) {
     try {
@@ -24,11 +64,12 @@ export async function addToCart(req, res) {
 
         if (!cart) {
             cart = await Cart.create({
-                user: req.user._id,
+                userId: req.user._id, // Fixed field name
                 clerkId,
                 items: [{ productId, quantity }]
             });
-            return res.status(200).json({cart});
+            await cart.populate('items.productId');
+            return res.status(200).json({ data: formatCart(cart) });
         }
 
         const existingItemIndex = cart.items.findIndex(item => item.productId.toString() === productId);
@@ -46,7 +87,8 @@ export async function addToCart(req, res) {
         }
 
         await cart.save();
-        res.status(200).json(cart);
+        await cart.populate('items.productId');
+        res.status(200).json({ data: formatCart(cart) });
 
     } catch (error) {
         res.status(500).json({ message: "Server error", error: error.message });
@@ -59,13 +101,13 @@ export async function getCart(req, res) {
         let cart = await Cart.findOne({ clerkId }).populate('items.productId');
         if (!cart) {
             cart = await Cart.create({
-                user: req.user._id,
+                userId: req.user._id, // Fixed field name
                 clerkId,
                 items: []
             });
-            return res.status(200).json({ cart });
+            return res.status(200).json({ data: formatCart(cart) });
         }
-        res.status(200).json({cart});
+        res.status(200).json({ data: formatCart(cart) });
     } catch (error) {
         res.status(500).json({ message: "Server error", error: error.message });
     }
@@ -74,43 +116,23 @@ export async function getCart(req, res) {
 export async function removeFromCart(req, res) {
     try {
         const clerkId = req.user.clerkId;
-        const { Id } = req.params;
-        const { quantity } = req.body;
-
-        if (!Number.isInteger(quantity) || quantity < 1) {
-            return res.status(400).json({ message: "Quantity must be a positive integer" });
-        }
+        const { productId } = req.params;
 
         let cart = await Cart.findOne({ clerkId });
         if (!cart) {
             return res.status(404).json({ message: "Cart not found" });
         }
 
-        const itemIndex = cart.items.findIndex(item => item._id.toString() === Id);
+        const itemIndex = cart.items.findIndex(item => item.productId.toString() === productId);
         if (itemIndex === -1) {
             return res.status(404).json({ message: "Item not found in cart" });
         }
 
-        //check if product exists and validate stock
-        const cartItem = cart.items[itemIndex];
-        const product = await Product.findById(cartItem.productId);
-        if (!product) {
-            return res.status(404).json({ message: "Product not found" });
-        }
-
-        if (quantity > cartItem.quantity) {
-            return res.status(400).json({ message: "Cannot remove more than existing quantity" });
-        }
-
-        if (quantity < cartItem.quantity) {
-            cart.items[itemIndex].quantity -= quantity;
-        } else {
-            cart.items.splice(itemIndex, 1);
-        }
-
+        cart.items.splice(itemIndex, 1);
 
         await cart.save();
-        res.status(200).json({cart});
+        await cart.populate('items.productId');
+        res.status(200).json({ data: formatCart(cart) });
     } catch (error) {
         res.status(500).json({ message: "Server error", error: error.message });
     }
@@ -135,7 +157,7 @@ export async function clearCart(req, res) {
 export async function updateCartItem(req, res) {
     try {
         const clerkId = req.user.clerkId;
-        const { Id } = req.params;
+        const { productId } = req.params;
         const { quantity } = req.body;
 
         if (!Number.isInteger(quantity) || quantity < 1) {
@@ -147,14 +169,13 @@ export async function updateCartItem(req, res) {
             return res.status(404).json({ message: "Cart not found" });
         }
 
-        const itemIndex = cart.items.findIndex(item => item._id.toString() === Id);
+        const itemIndex = cart.items.findIndex(item => item.productId.toString() === productId);
         if (itemIndex === -1) {
             return res.status(404).json({ message: "Item not found in cart" });
         }
 
         //check if product exists and validate stock
-        const cartItem = cart.items[itemIndex];
-        const product = await Product.findById(cartItem.productId);
+        const product = await Product.findById(productId);
         if (!product) {
             return res.status(404).json({ message: "Product not found" });
         }
@@ -166,7 +187,8 @@ export async function updateCartItem(req, res) {
         cart.items[itemIndex].quantity = quantity;
 
         await cart.save();
-        res.status(200).json({cart});
+        await cart.populate('items.productId');
+        res.status(200).json({ data: formatCart(cart) });
     } catch (error) {
         res.status(500).json({ message: "Server error", error: error.message });
     }

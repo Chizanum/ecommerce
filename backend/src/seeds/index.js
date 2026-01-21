@@ -12,7 +12,7 @@ const products = [
     stock: 50,
     category: "Electronics",
     imageUrl: [
-      "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500",
+      "https://banner2.cleanpng.com/20180503/fce/avdqohvqf.webp",
       "https://images.unsplash.com/photo-1484704849700-f032a568e944?w=500",
     ],
     averageRating: 4.5,
@@ -26,7 +26,7 @@ const products = [
     stock: 35,
     category: "Electronics",
     imageUrl: [
-      "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500",
+      "https://icon2.cleanpng.com/20180913/iuw/kisspng-t-shirt-crop-top-clothing-sweater-5b9a60a78795d4.7620232915368439435554.jpg",
       "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=500",
     ],
     averageRating: 4.7,
@@ -40,7 +40,7 @@ const products = [
     stock: 25,
     category: "Fashion",
     imageUrl: [
-      "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=500",
+      "https://icon2.cleanpng.com/20171220/zlq/dress-shirt-png-image-5a3b32369ebf57.4092482315138289186502.jpg",
       "https://images.unsplash.com/photo-1590874103328-eac38a683ce7?w=500",
     ],
     averageRating: 4.3,
@@ -54,7 +54,7 @@ const products = [
     stock: 60,
     category: "Sports",
     imageUrl: [
-      "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=500",
+      "https://icon2.cleanpng.com/20180529/kbk/kisspng-real-madrid-c-f-t-shirt-sleeve-clothing-polo-shir-5b0db656ced060.3208338915276253028471.jpg",
       "https://images.unsplash.com/photo-1606107557195-0e29a4b5b4aa?w=500",
     ],
     averageRating: 4.6,
@@ -82,7 +82,7 @@ const products = [
     stock: 45,
     category: "Electronics",
     imageUrl: [
-      "https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=500",
+      "https://icon2.cleanpng.com/20171220/bdw/white-dress-shirt-png-image-5a3b333a9ee4f5.5335943915138291786508.jpg",
       "https://images.unsplash.com/photo-1589003077984-894e133dabab?w=500",
     ],
     averageRating: 4.4,
@@ -96,7 +96,7 @@ const products = [
     stock: 40,
     category: "Fashion",
     imageUrl: [
-      "https://images.unsplash.com/photo-1551028719-00167b16eac5?w=500",
+      "https://icon2.cleanpng.com/20180415/dgw/avucnezfn.webp",
       "https://images.unsplash.com/photo-1578587018452-892bacefd3f2?w=500",
     ],
     averageRating: 4.2,
@@ -110,7 +110,7 @@ const products = [
     stock: 75,
     category: "Sports",
     imageUrl: [
-      "https://images.unsplash.com/photo-1601925260368-ae2f83cf8b7f?w=500",
+      "https://icon2.cleanpng.com/20180528/pff/kisspng-sleeve-t-shirt-cache-cur-dress-crop-top-chinese-cloth-5b0c21ee745da5.8846391315275217744766.jpg",
       "https://images.unsplash.com/photo-1592432678016-e910b452f9a2?w=500",
     ],
     averageRating: 4.5,
@@ -124,7 +124,7 @@ const products = [
     stock: 30,
     category: "Electronics",
     imageUrl: [
-      "https://images.unsplash.com/photo-1595225476474-87563907a212?w=500",
+      "https://icon2.cleanpng.com/20180525/cvt/avp3bzohv.webp",
       "https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=500",
     ],
     averageRating: 4.7,
@@ -138,7 +138,7 @@ const products = [
     stock: 55,
     category: "Books",
     imageUrl: [
-      "https://images.unsplash.com/photo-1495446815901-a7297e633e8d?w=500",
+      "https://icon2.cleanpng.com/20180217/hzw/kisspng-t-shirt-sleeve-clothing-burberry-t-shirt-male-tong-gezi-5a88f00b0ef503.8011314015189237870613.jpg",
       "https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?w=500",
     ],
     averageRating: 4.6,

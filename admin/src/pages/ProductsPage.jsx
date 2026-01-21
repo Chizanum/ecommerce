@@ -4,6 +4,7 @@ import { PlusIcon, Trash2Icon, PencilIcon, XIcon, ImageIcon, Loader2Icon } from 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { productApi } from '../lib/api';
 import { getStockStatusBadge } from '../lib/utils';
+import axiosInstance from '../lib/axios';
 
 function ProductsPage() {
 
@@ -30,6 +31,15 @@ function ProductsPage() {
     queryFn: async () => {
       const res = await productApi.getAll();
       return res.products; // 🔥 normalize here
+    },
+  });
+
+  // Fetch categories
+  const { data: categories = [] } = useQuery({
+    queryKey: ['categories'],
+    queryFn: async () => {
+      const res = await axiosInstance.get('/categories');
+      return res.data.data;
     },
   });
 
@@ -169,7 +179,7 @@ function ProductsPage() {
                     <figure className='max-h-60'>
                       <img
                         src={
-                          product.imageUrl?.[0] || "/placeholder.png"
+                          Array.isArray(product.imageUrl) ? product.imageUrl[0] : (product.imageUrl || "/placeholder.png")
                         }
                         alt={product.name}
                       />
@@ -233,9 +243,10 @@ function ProductsPage() {
                         <div className="avatar">
                           <div className="w-16 md:w-20 rounded-xl">
                             <img
-                              src={product.imageUrl && product.imageUrl.length > 0
-                                ? product.imageUrl[0]
-                                : '/placeholder.png'
+                              src={
+                                Array.isArray(product.imageUrl)
+                                  ? product.imageUrl[0]
+                                  : (product.imageUrl || "/placeholder.png")
                               }
                               alt={product.name}
                             />
@@ -355,10 +366,11 @@ function ProductsPage() {
                     required
                   >
                     <option value="">Select category</option>
-                    <option value="Electronics">Electronics</option>
-                    <option value="Accessories">Accessories</option>
-                    <option value="Fashion">Fashion</option>
-                    <option value="Sports">Sports</option>
+                    {categories.map((cat) => (
+                      <option key={cat.id} value={cat.name}>
+                        {cat.name}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>
